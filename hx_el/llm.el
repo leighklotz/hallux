@@ -77,13 +77,14 @@
 ;;; Custom variables
 
 (defcustom llm-rewrite-script-path
-  "~/wip/answer/hlx_el/llm-emacs-helper.sh"
+  "/opt/hallux/hx_el/llm-emacs-helper.sh"
   "Path to the LLM rewrite script."
   :type 'string
   :group 'llm)
 
+;; todo this is not quite right - probably should go through a helper script so it can do 'hx core' first
 (defcustom llm-hallux-script-path
-  "~/wip/answer/bin/commands/hx.sh"
+  "/opt/hallux/bin/hx.sh"
   "Path to the Hallux command wrapper."
   :type 'string
   :group 'llm)
