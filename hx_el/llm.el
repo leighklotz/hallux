@@ -37,7 +37,6 @@
 ;;; * `llm-write`: Generates a response to a prompt based on a region into a new buffer.
 ;;; * `llm-insert`: Inserts the LLM's response directly at point.
 ;;; * `llm-quick`: A shortcut to ask a context-free question and insert a concise answer at point immediately.
-;;; * `llm-complete`: (Experimental) Generates text to follow the current region.
 ;;; * `llm-todo`: Processes "todo" items in a region and replaces them with output.
 ;;; * `llm-unlx`: Utility to extract files from a "# file <name>" formatted buffer.
 ;;;
@@ -53,13 +52,13 @@
 ;;; * `llm-vibe-emacs`: A specialized "vibe" rewrite mode.
 ;;;
 ;;; Utility & Configuration
-;;; * `llm-load-model`: Interactively selects and loads a model via an external script.
+;;; * `llm-load-model`: Interactively selects and loads a model via Hallux.
 ;;;
 ;;; Configuration & Dependencies
 ;;; * Dependencies: Requires a shell script named `llm-emacs-helper.sh`.
 ;;; * Custom Variables: 
 ;;;   - `llm-rewrite-script-path`: Path to the primary rewrite script.
-;;;   - `llm-via-script-path`: Path to the model management script.
+;;;   - `llm-hallux-script-path`: Path to the Hallux command wrapper.
 ;;;   - `llm-preserve-temp-files`: Controls whether temporary diff files are kept.
 ;;; * Buffers: Uses dedicated buffers for various outputs: 
 ;;;   `*llm-ask*`, `*llm-write*`, `*llm-summary*`, `*llm-errors*`, and `*llm-diff*`.
@@ -78,14 +77,15 @@
 ;;; Custom variables
 
 (defcustom llm-rewrite-script-path
-  "~/wip/llamafiles/llm_el/llm-emacs-helper.sh"
+  "/opt/hallux/hx_el/llm-emacs-helper.sh"
   "Path to the LLM rewrite script."
   :type 'string
   :group 'llm)
 
-(defcustom llm-via-script-path
-  "~/wip/llamafiles/scripts/via.sh"
-  "Path to the LLM via script."
+;; todo this is not quite right - probably should go through a helper script so it can do 'hx core' first
+(defcustom llm-hallux-script-path
+  "/opt/hallux/bin/hx.sh"
+  "Path to the Hallux command wrapper."
   :type 'string
   :group 'llm)
 
@@ -160,14 +160,6 @@ If no region is active, the input is the entire buffer."
     (llm-region-internal
      "write" (llm-mode-text-type)
      prompt start end llm-write-buffer-name t nil)))
-
-;;; Not yet implemented: llm-complete
-(defun llm-complete (prompt start end)
-  "Generate additional text following the selected region using PROMPT and insert it at END."
-  (interactive (llm-interactive-prompt "Complete Prompt: "))
-  (let ((n-predict 32))                 ; number of tokens to generate
-    (push prompt llm-prompt-history)
-    (llm-complete-internal prompt start end n-predict)))
 
 (defun llm-write (prompt &optional start end)
   "Write a new buffer based on PROMPT and the current region, and display the result in \\[llm-write-buffer-name\\[."
@@ -291,36 +283,23 @@ The differences are inserted into a temporary buffer named `llm-diff-buffer-name
       (delete-file temp-file-before)
       (delete-file temp-file-after))))
 
-;;; Not yet implemented: llm-complete
-(defun llm-complete-internal (prompt start end n-predict)
-  "Generate additional text following the region from START to END using PROMPT.
-The external script is called with the \"complete\" use‑case and the specified MODEL‑TYPE.
-The number of tokens to generate is N‑PREDICT."
-  (let* ((use-case "complete")
-         (command (llm-infer-command-internal "complete" "--n-predict" n-predict (llm-mode-text-type) prompt)))
-    (message "llm-complete-internal: %s" command)
-    (let ((old-text (buffer-substring start end)))
-      (shell-command-on-region start end command nil t llm-error-buffer-name t nil)
-      (goto-char start)
-      (insert old-text))))
-
 (defun llm-mode-text-type ()
   "Return the name of the current major mode as a string."
   (symbol-name major-mode))
 
 (defun llm-load-model ()
-  "Interactively load a model using the external LLM script.
+  "Interactively load a model using Hallux.
 The user is prompted to select a model name from the list of available models
-returned by the script."
+returned by `hx models`."
   (interactive)
   (let* ((model-names (with-temp-buffer
-                        (when (call-process llm-via-script-path nil t nil "--list-models")
+                        (when (call-process llm-hallux-script-path nil t nil "models")
                           (split-string (buffer-string) "\n" t))))
          (model-name (completing-read "Model: " model-names)))
     (when model-name
       (let ((results
              (with-temp-buffer
-               (call-process llm-via-script-path nil t nil "--load-model" model-name)
+               (call-process llm-hallux-script-path nil t nil "model" "load" model-name)
                (split-string (buffer-string) "\n" t))))
         (message "model-name=%s results=%s" model-name results)))))
 
@@ -483,7 +462,6 @@ followed by a fenced code block (lines starting with '```') containing the file 
 (global-set-key (kbd "M-s x") 'llm-explain-output)
 (global-set-key (kbd "M-s t") 'llm-todo)
 (global-set-key (kbd "M-s i") 'llm-insert)
-(global-set-key (kbd "M-s c") 'llm-complete)
 (global-set-key (kbd "M-s v") 'llm-vibe-emacs)
 (global-set-key (kbd "M-s q") 'llm-quick)
 
