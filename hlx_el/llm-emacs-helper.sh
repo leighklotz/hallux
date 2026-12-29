@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # Script to interface with an LLM from Emacs major modes for code/text manipulation.
-# Handles use cases like rewriting, summarizing, completion, and question answering.
+# Handles use cases like rewriting, summarizing, and question answering.
 #
 # Copyright (C) 2024-2025 Leigh L. Klotz, Jr.
 # Licensed under the GNU AFFERO GENERAL PUBLIC LICENSE Version 3, 19 November 2007.
@@ -27,7 +27,7 @@ fi
 # Input is read from stdin and appended to the ask prompt as context.
 function usage {
   echo "Usage: $0 -h | use-case major-mode prompt"
-  echo "  use-case:  One of: rewrite, ask, write, summarize, complete, todo, vibe-emacs"
+  echo "  use-case:  One of: rewrite, ask, write, summarize, todo"
   echo "  input:     Read from stdin and appended to the ask prompt as context."
 }
 
@@ -137,10 +137,6 @@ ${USER_PROMPT}"
 
   summarize)
     PROMPT="Summarize the following Emacs ${MODE_LANG} buffer text. ${USER_PROMPT}"
-    ;;
-
-  complete)
-    PROMPT="Complete the Emacs ${MODE_LANG} buffer code. ${USER_PROMPT}"
     ;;
 
   *)
