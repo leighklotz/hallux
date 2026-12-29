@@ -16,6 +16,8 @@ HX_HOME=/opt/hallux
 source "${HX_HOME}/hx-bootstrap.sh"
 hx core
 
+export HX_ICON_STYLE=none
+export HX_STREAMING=off
 : "${DEBUG:=}"
 
 # Enable debugging output if the DEBUG variable is set.
